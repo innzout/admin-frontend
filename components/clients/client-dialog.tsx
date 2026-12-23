@@ -122,17 +122,17 @@ export function ClientDialog({
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2 flex flex-col gap-1.5">
-              <Label htmlFor="cl-company">Company name</Label>
+              <Label htmlFor="cl-company" required>Company name</Label>
               <Input id="cl-company" maxLength={150} autoComplete="organization" {...register("companyName")} />
               {errors.companyName && <p className="text-sm text-destructive">{errors.companyName.message}</p>}
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cl-contact">Contact person</Label>
+              <Label htmlFor="cl-contact" required>Contact person</Label>
               <Input id="cl-contact" maxLength={150} autoComplete="name" {...register("contactPerson")} />
               {errors.contactPerson && <p className="text-sm text-destructive">{errors.contactPerson.message}</p>}
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cl-email">Email</Label>
+              <Label htmlFor="cl-email" required>Email</Label>
               <Input id="cl-email" type="email" maxLength={254} autoComplete="email" disabled={isEdit} {...register("email")} />
               {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
             </div>

@@ -17,14 +17,15 @@ export function useLogins() {
 export function useSetLoginRole() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, role }: { id: string; role: Role }) =>
-      api<{ id: string; role: Role }>(`/api/v1/users/${id}/role`, {
+    mutationFn: ({ id, role, customRoleId }: { id: string; role?: Role; customRoleId?: string }) =>
+      api<{ id: string }>(`/api/v1/users/${id}/role`, {
         method: "PATCH",
-        body: JSON.stringify({ role }),
+        body: JSON.stringify(customRoleId ? { customRoleId } : { role }),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: LOGINS_KEY });
       queryClient.invalidateQueries({ queryKey: ["employees"] });
+      queryClient.invalidateQueries({ queryKey: ["custom-roles"] });
     },
   });
 }

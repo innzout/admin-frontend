@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { Lookup } from "@/components/common/lookup";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,8 @@ const schema = z
     clientId: z.string(),
     projectId: z.string(),
     notes: optionalText(LIMITS.text),
+    // Set when the form opens and kept across retries, so a timeout can't record it twice.
+    idempotencyKey: z.string(),
   })
   .superRefine((v, ctx) => {
     const limit = new Date();
@@ -56,7 +59,7 @@ const defaultCategory = (d: Direction) => (d === "in" ? "client_payment" : "sala
 
 function toForm(entry: LedgerEntry | null): FormInput {
   if (!entry) {
-    return { direction: "out", category: defaultCategory("out"), amount: Number.NaN, date: today(), method: "bank_transfer", reference: "", party: "", clientId: "", projectId: "", notes: "" };
+    return { direction: "out", category: defaultCategory("out"), amount: Number.NaN, date: today(), method: "bank_transfer", reference: "", party: "", clientId: "", projectId: "", notes: "", idempotencyKey: "" };
   }
   return {
     direction: entry.direction,
@@ -69,6 +72,7 @@ function toForm(entry: LedgerEntry | null): FormInput {
     clientId: entry.clientId ?? "",
     projectId: entry.projectId ?? "",
     notes: entry.notes ?? "",
+    idempotencyKey: "",
   };
 }
 
@@ -88,7 +92,7 @@ export function LedgerDialog({ entry, open, onOpenChange }: { entry: LedgerEntry
   } = useForm<FormInput, unknown, FormValues>({ resolver: zodResolver(schema), defaultValues: toForm(null) });
 
   useEffect(() => {
-    if (open) reset(toForm(entry));
+    if (open) reset({ ...toForm(entry), idempotencyKey: crypto.randomUUID() });
   }, [open, entry, reset]);
 
   const direction = useWatch({ control, name: "direction" });
@@ -173,24 +177,32 @@ export function LedgerDialog({ entry, open, onOpenChange }: { entry: LedgerEntry
             <Input maxLength={100} {...register("reference")} />
           </FormField>
           <FormField label="Client" error={errors.clientId?.message}>
-            <NativeSelect {...register("clientId")}>
-              <option value="">No client</option>
-              {clients?.clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.companyName}
-                </option>
-              ))}
-            </NativeSelect>
+            <Controller
+              control={control}
+              name="clientId"
+              render={({ field }) => (
+                <Lookup
+                  options={(clients?.clients ?? []).map((c) => ({ value: c.id, label: c.companyName, detail: c.contactPerson }))}
+                  value={field.value ?? ""}
+                  onValueChange={field.onChange}
+                  placeholder="No client — search"
+                />
+              )}
+            />
           </FormField>
           <FormField label="Project" error={errors.projectId?.message}>
-            <NativeSelect {...register("projectId")}>
-              <option value="">No project</option>
-              {projects?.projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </NativeSelect>
+            <Controller
+              control={control}
+              name="projectId"
+              render={({ field }) => (
+                <Lookup
+                  options={(projects?.projects ?? []).map((p) => ({ value: p.id, label: p.name, detail: p.code }))}
+                  value={field.value ?? ""}
+                  onValueChange={field.onChange}
+                  placeholder="No project — search name or code"
+                />
+              )}
+            />
           </FormField>
           <FormField label="Notes" className="sm:col-span-2" error={errors.notes?.message}>
             <Textarea rows={2} maxLength={LIMITS.text} {...register("notes")} />

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,7 +12,17 @@ import { useIntern } from "@/hooks/use-interns";
 import { ApiError } from "@/lib/api";
 
 export default function InternPage() {
+  // useSearchParams needs a Suspense boundary.
+  return (
+    <Suspense fallback={null}>
+      <InternPageBody />
+    </Suspense>
+  );
+}
+
+function InternPageBody() {
   const { id } = useParams<{ id: string }>();
+  const setup = useSearchParams().get("setup") === "1";
   const { data: intern, isLoading, error, refetch } = useIntern(id);
 
   return (
@@ -32,7 +43,7 @@ export default function InternPage() {
           </Button>
         </div>
       ) : (
-        <InternProfile intern={intern} />
+        <InternProfile intern={intern} startEditing={setup} />
       )}
     </div>
   );

@@ -90,7 +90,7 @@ export default function ChangePasswordPage() {
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="currentPassword">{forced ? "Temporary password" : "Current password"}</Label>
+              <Label htmlFor="currentPassword" required>{forced ? "Temporary password" : "Current password"}</Label>
               <Input
                 id="currentPassword"
                 type="password"
@@ -101,7 +101,7 @@ export default function ChangePasswordPage() {
               {errors.currentPassword && <p className="text-sm text-destructive">{errors.currentPassword.message}</p>}
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="newPassword">New password</Label>
+              <Label htmlFor="newPassword" required>New password</Label>
               <Input
                 id="newPassword"
                 type="password"
@@ -112,7 +112,7 @@ export default function ChangePasswordPage() {
               {errors.newPassword && <p className="text-sm text-destructive">{errors.newPassword.message}</p>}
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="confirmPassword">Confirm new password</Label>
+              <Label htmlFor="confirmPassword" required>Confirm new password</Label>
               <Input
                 id="confirmPassword"
                 type="password"

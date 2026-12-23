@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useEmployees, useUpdateEmployee } from "@/hooks/use-employees";
+import { useUpdateEmployee } from "@/hooks/use-employees";
 import { useDepartments } from "@/hooks/use-departments";
 import { ApiError } from "@/lib/api";
 import type { Employee } from "@/lib/types";
@@ -36,7 +36,8 @@ import {
 import { phoneInput } from "@/lib/input-filters";
 import { useConfirm } from "@/components/common/use-confirm";
 import { localIsoDate } from "@/lib/dates";
-import { roleLabel } from "@/lib/access";
+import { displayRole } from "@/lib/access";
+import { EmployeeLookup } from "@/components/common/employee-lookup";
 
 const NO_MANAGER = "none";
 
@@ -69,7 +70,6 @@ export function EditEmployeeDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { data: departments } = useDepartments();
-  const { data: candidateManagers } = useEmployees({ limit: 100 });
   const updateEmployee = useUpdateEmployee();
   const { confirm, confirmDialog } = useConfirm();
 
@@ -99,9 +99,8 @@ export function EditEmployeeDialog({
 
   if (!employee) return null;
 
-  const managerOptions = (candidateManagers?.employees ?? []).filter(
-    (m) => m.id !== employee.id && m.status !== "exited",
-  );
+  // Anyone still working here except the person themselves.
+  const canManage = (m: Employee) => m.id !== employee.id && m.status !== "exited";
 
   // Leaving or rejoining changes whether they can sign in, so ask first.
   const onSubmit = (values: FormValues) => {
@@ -174,7 +173,7 @@ export function EditEmployeeDialog({
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="col-span-2 flex flex-col gap-1.5">
-                <Label htmlFor="edit-fullName">Full name</Label>
+                <Label htmlFor="edit-fullName" required>Full name</Label>
                 <Input
                   id="edit-fullName"
                   maxLength={150}
@@ -197,7 +196,7 @@ export function EditEmployeeDialog({
                 {errors.dob && <p className="text-sm text-destructive">{errors.dob.message}</p>}
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="edit-designation">Designation</Label>
+                <Label htmlFor="edit-designation" required>Designation</Label>
                 <Input
                   id="edit-designation"
                   maxLength={100}
@@ -210,7 +209,7 @@ export function EditEmployeeDialog({
                 )}
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Employment type</Label>
+                <Label required>Employment type</Label>
                 <Controller
                   control={control}
                   name="employmentType"
@@ -256,19 +255,15 @@ export function EditEmployeeDialog({
                   control={control}
                   name="reportingManagerId"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={NO_MANAGER}>No manager</SelectItem>
-                        {managerOptions.map((m) => (
-                          <SelectItem key={m.id} value={m.id}>
-                            {m.fullName} — {m.loginRole ? roleLabel(m.loginRole) : m.designation}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <EmployeeLookup
+                      aria-label="Reporting manager"
+                      value={field.value === NO_MANAGER ? "" : (field.value ?? "")}
+                      onValueChange={(id) => field.onChange(id || NO_MANAGER)}
+                      include={canManage}
+                      describe={(m) => (m.loginRole ? displayRole(m.loginRole, m.loginRoleName) : m.designation)}
+                      placeholder="No manager — search name or code"
+                      enabled={open}
+                    />
                   )}
                 />
               </div>
@@ -281,7 +276,7 @@ export function EditEmployeeDialog({
                 />
               </div>
               <div className="col-span-2 flex flex-col gap-1.5">
-                <Label>Status</Label>
+                <Label required>Status</Label>
                 <Controller
                   control={control}
                   name="status"

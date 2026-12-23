@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Award, CalendarClock, GraduationCap, IndianRupee, UserPlus } from "lucide-react";
+import { Award, CalendarClock, GraduationCap, IndianRupee } from "lucide-react";
+import { AddEmployeeDialog } from "@/components/employees/add-employee-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/common/page-header";
@@ -29,7 +30,10 @@ const tabs: { key: InternshipStatus | ""; label: string }[] = [
 
 export default function InternsPage() {
   // Management sees every intern and the programme totals; a mentor sees their own interns.
-  const management = seesCompanyRecords(readSession().role);
+  const role = readSession().role;
+  const management = seesCompanyRecords(role);
+  // Adding a person is admin/HR only (the API enforces it).
+  const canAddPeople = role === "admin" || role === "hr";
   const [status, setStatus] = useState<InternshipStatus | "">("");
   const [page, setPage] = useState(1);
   const { data, isLoading, isError, refetch } = useInterns({ status: status || undefined, page, limit: PAGE_SIZE });
@@ -42,12 +46,7 @@ export default function InternsPage() {
         title={management ? "Interns" : "My Interns"}
         subtitle={management ? "Mentors, progress, evaluations and certificates." : "Interns you mentor: progress and evaluations."}
         action={
-          management && (
-            <Button className="rounded-full" render={<Link href="/employees" />}>
-              <UserPlus className="size-4" />
-              Add Intern
-            </Button>
-          )
+          canAddPeople && <AddEmployeeDialog kind="intern" triggerClassName="rounded-full" />
         }
       />
 

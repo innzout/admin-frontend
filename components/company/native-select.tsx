@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { RequiredMark } from "@/components/ui/label";
 
 /** Plain <select> styled like <Input> — used in forms where a full Base UI Select is overkill. */
 export function NativeSelect({ className, children, ...props }: React.ComponentProps<"select">) {
@@ -15,10 +16,13 @@ export function NativeSelect({ className, children, ...props }: React.ComponentP
   );
 }
 
-export function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+export function Field({ label, required, children, className }: { label: string; required?: boolean; children: React.ReactNode; className?: string }) {
   return (
     <label className={cn("flex flex-col gap-1.5 text-sm font-medium", className)}>
-      <span>{label}</span>
+      <span>
+        {label}
+        {required && <RequiredMark />}
+      </span>
       {children}
     </label>
   );

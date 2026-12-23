@@ -9,11 +9,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCreateSalaryStructure, useSalaryStructures } from "@/hooks/use-payroll";
-import { useEmployees } from "@/hooks/use-employees";
+import { EmployeeLookup } from "@/components/common/employee-lookup";
 import { ApiError } from "@/lib/api";
 import { formatInrFull } from "@/lib/format";
 import { requiredSelect, amount, percent, requiredDate } from "@/lib/validation";
@@ -35,7 +34,6 @@ type FormValues = z.infer<typeof schema>;
 export function SalaryStructureSheet() {
   const [open, setOpen] = useState(false);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
-  const { data: employeePage } = useEmployees({ limit: 100 });
   const { data: history, isLoading: historyLoading } = useSalaryStructures(selectedEmployeeId || undefined);
   const createStructure = useCreateSalaryStructure();
 
@@ -85,63 +83,53 @@ export function SalaryStructureSheet() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3 px-4 pb-4" noValidate>
           <div className="flex flex-col gap-1.5">
-            <Label>Employee</Label>
-            <Select
+            <Label required>Employee</Label>
+            <EmployeeLookup
+              aria-label="Employee"
               value={selectedEmployeeId}
-              onValueChange={(v) => {
-                if (!v) return;
-                setSelectedEmployeeId(v);
-                setValue("employeeId", v, { shouldValidate: true });
+              onValueChange={(id) => {
+                setSelectedEmployeeId(id);
+                setValue("employeeId", id, { shouldValidate: true });
               }}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select employee" />
-              </SelectTrigger>
-              <SelectContent>
-                {(employeePage?.employees ?? [])
-                  .filter((e) => e.status === "active")
-                  .map((e) => (
-                    <SelectItem key={e.id} value={e.id}>
-                      {e.fullName} — {e.designation}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
+              include={(e) => e.status === "active"}
+              invalid={!!errors.employeeId}
+              clearable={false}
+            />
             {errors.employeeId && <p className="text-xs text-destructive">{errors.employeeId.message}</p>}
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ss-basic">Basic</Label>
+              <Label htmlFor="ss-basic" required>Basic</Label>
               <Input id="ss-basic" type="number" step="0.01" {...register("basic", { valueAsNumber: true })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ss-hra">HRA</Label>
+              <Label htmlFor="ss-hra" required>HRA</Label>
               <Input id="ss-hra" type="number" step="0.01" {...register("hra", { valueAsNumber: true })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ss-conveyance">Conveyance</Label>
+              <Label htmlFor="ss-conveyance" required>Conveyance</Label>
               <Input id="ss-conveyance" type="number" step="0.01" {...register("conveyance", { valueAsNumber: true })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ss-medical">Medical</Label>
+              <Label htmlFor="ss-medical" required>Medical</Label>
               <Input id="ss-medical" type="number" step="0.01" {...register("medical", { valueAsNumber: true })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ss-special">Special allowance</Label>
+              <Label htmlFor="ss-special" required>Special allowance</Label>
               <Input id="ss-special" type="number" step="0.01" {...register("special", { valueAsNumber: true })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ss-effective">Effective from</Label>
+              <Label htmlFor="ss-effective" required>Effective from</Label>
               <Input id="ss-effective" type="date" {...register("effectiveFrom")} />
               {errors.effectiveFrom && <p className="text-xs text-destructive">{errors.effectiveFrom.message}</p>}
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ss-pf">PF %</Label>
+              <Label htmlFor="ss-pf" required>PF %</Label>
               <Input id="ss-pf" type="number" step="0.01" {...register("pfPercent", { valueAsNumber: true })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ss-tax">Tax %</Label>
+              <Label htmlFor="ss-tax" required>Tax %</Label>
               <Input id="ss-tax" type="number" step="0.01" {...register("taxPercent", { valueAsNumber: true })} />
             </div>
           </div>

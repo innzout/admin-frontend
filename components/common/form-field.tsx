@@ -1,5 +1,6 @@
 import { cloneElement, isValidElement, useId, type ReactElement } from "react";
 import { cn } from "@/lib/utils";
+import { RequiredMark } from "@/components/ui/label";
 
 interface FormFieldProps {
   label: string;
@@ -31,11 +32,7 @@ export function FormField({ label, error, required, hint, className, children }:
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <label htmlFor={id} className="text-sm font-medium">
         {label}
-        {required && (
-          <span className="ml-0.5 text-destructive" aria-hidden>
-            *
-          </span>
-        )}
+        {required && <RequiredMark />}
       </label>
       {control}
       {message && (

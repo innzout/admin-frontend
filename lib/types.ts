@@ -10,12 +10,27 @@ export const isStaffRole = (role: string | undefined) => role === "employee" || 
 export const seesCompanyRecords = (role: string | undefined) =>
   role === "admin" || role === "hr" || role === "manager";
 
+/** A company-named role that grants exactly its base role's access. */
+export interface CustomRole {
+  id: string;
+  name: string;
+  baseRole: Role;
+  description?: string;
+  /** Active logins holding it. */
+  people: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** A portal login as listed on the Roles & Access screen. */
 export interface Login {
   id: string;
   name: string;
   username: string;
   role: Role;
+  /** Set when the login holds a custom role; role is then its base. */
+  customRoleId?: string;
+  customRoleName?: string;
   isActive: boolean;
   lastLoginAt?: string;
   employeeId?: string;
@@ -30,6 +45,7 @@ export interface User {
   username: string;
   email: string;
   role: Role;
+  customRoleName?: string;
   avatarUrl?: string;
   isActive: boolean;
   mustResetPassword: boolean;
@@ -69,6 +85,10 @@ export interface Employee {
   loginUserId?: string;
   /** Hidden from employee/intern viewers except on their own record. */
   loginRole?: Role;
+  /** Custom role name, when the login holds one. */
+  loginRoleName?: string;
+  /** Admins only, with loginUserId. */
+  loginCustomRoleId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -439,6 +459,7 @@ export interface ProjectMember {
   projectId: string;
   employeeId: string;
   employeeName: string;
+  employeeCode: string;
   role?: string;
   createdAt: string;
 }
@@ -626,6 +647,8 @@ export interface RecordPaymentInput {
   paidOn: string;
   method?: string;
   reference?: string;
+  /** One UUID per form submission; a retry with it is not saved twice. */
+  idempotencyKey?: string;
 }
 
 export type ExpenseStatus = "pending" | "approved" | "rejected" | "reimbursed";

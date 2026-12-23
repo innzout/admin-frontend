@@ -8,6 +8,7 @@ import { navForRole } from "@/components/layout/nav-items";
 import { useMe } from "@/hooks/use-auth";
 import { ACTIONS, ROLES, type Access } from "@/lib/access";
 import { LoginRoles } from "@/components/access/login-roles";
+import { CustomRoles } from "@/components/access/custom-roles";
 import { PendingLogins } from "@/components/access/pending-logins";
 
 const CELL: Record<Access, { icon: typeof Check; label: string; className: string }> = {
@@ -30,9 +31,10 @@ export default function AccessPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Roles & Access" subtitle="Change who is an Admin, HR or Manager. New logins start as Employee, or Intern when the employment type is Intern." />
+      <PageHeader title="Roles & Access" subtitle="Change who is an Admin, HR or Manager, and create your own role names. New logins start as Employee, or Intern when the employment type is Intern." />
 
       <LoginRoles myUserId={me.id} />
+      <CustomRoles />
       <PendingLogins />
 
       <h2 className="font-heading pt-2 font-semibold">What each role can do</h2>

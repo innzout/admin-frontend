@@ -130,6 +130,7 @@ export function useAddTaskComment(taskId: string) {
 export interface MemberLoad {
   employeeId: string;
   fullName: string;
+  employeeCode: string;
   designation: string;
   employmentType: string;
   open: number;

@@ -3,6 +3,8 @@ import type { ApiErrorBody } from "@/lib/types";
 
 export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 const LOGIN_PATH = "/api/v1/auth/login";
+/** A refresh that hangs must not keep other tabs waiting for their turn. */
+const REFRESH_TIMEOUT_MS = 15_000;
 
 export class ApiError extends Error {
   status: number;
@@ -33,10 +35,19 @@ export function apiFetch(path: string, init?: RequestInit): Promise<Response> {
 // firing their own /auth/refresh call (which would race token rotation).
 let refreshInFlight: Promise<boolean> | null = null;
 
+/**
+ * Refresh tokens are single-use, so tabs must take turns: two tabs sending the
+ * same one would sign the person out. The next tab sends the rotated cookie.
+ */
+async function withRefreshLock(refresh: () => Promise<Response>): Promise<Response> {
+  if (typeof navigator === "undefined" || !navigator.locks) return refresh();
+  return await navigator.locks.request("inz-session-refresh", refresh);
+}
+
 /** Asks the API to rotate the session cookies; true when the session lives on. */
 function refreshSession(): Promise<boolean> {
   if (!refreshInFlight) {
-    refreshInFlight = apiFetch("/api/v1/auth/refresh", { method: "POST" })
+    refreshInFlight = withRefreshLock(() => apiFetch("/api/v1/auth/refresh", { method: "POST", signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS) }))
       .then((res) => res.ok)
       .catch(() => false)
       .finally(() => {

@@ -19,7 +19,7 @@ import type { Employee } from "@/lib/types";
 import { EmptyState } from "@/components/common/empty-state";
 import { ChangeRoleDialog, type RoleTarget } from "@/components/access/change-role-dialog";
 import { useMe } from "@/hooks/use-auth";
-import { roleLabel } from "@/lib/access";
+import { displayRole } from "@/lib/access";
 
 const employmentTypeLabel: Record<string, string> = {
   full_time: "Full-time",
@@ -69,9 +69,9 @@ export function EmployeeTable({ employees, loading }: { employees: Employee[]; l
             <TableHead className="hidden md:table-cell">Department</TableHead>
             <TableHead className="hidden sm:table-cell">Designation</TableHead>
             <TableHead className="hidden sm:table-cell">Role</TableHead>
-            <TableHead className="hidden xl:table-cell">Reports to</TableHead>
-            <TableHead className="hidden lg:table-cell">Type</TableHead>
-            <TableHead className="hidden lg:table-cell">Joined</TableHead>
+            <TableHead className="hidden md:table-cell">Reporting manager</TableHead>
+            <TableHead className="hidden xl:table-cell">Type</TableHead>
+            <TableHead className="hidden xl:table-cell">Joined</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="w-10" />
           </TableRow>
@@ -88,6 +88,10 @@ export function EmployeeTable({ employees, loading }: { employees: Employee[]; l
                     <p className="truncate text-xs text-muted-foreground">
                       {e.employeeCode} · {e.email}
                     </p>
+                    {/* Narrow screens hide the column, so the manager shows here instead. */}
+                    {e.reportingManagerName && (
+                      <p className="truncate text-xs text-muted-foreground md:hidden">Reports to {e.reportingManagerName}</p>
+                    )}
                   </div>
                 </Link>
               </TableCell>
@@ -96,17 +100,17 @@ export function EmployeeTable({ employees, loading }: { employees: Employee[]; l
               <TableCell className="hidden sm:table-cell">
                 {e.loginRole ? (
                   <StatusBadge tone={e.loginRole === "admin" ? "accent" : e.loginRole === "employee" || e.loginRole === "intern" ? "neutral" : "info"}>
-                    {roleLabel(e.loginRole)}
+                    {displayRole(e.loginRole, e.loginRoleName)}
                   </StatusBadge>
                 ) : (
                   <span className="text-xs text-muted-foreground">No login</span>
                 )}
               </TableCell>
-              <TableCell className="hidden max-w-40 truncate text-sm text-muted-foreground xl:table-cell">{e.reportingManagerName ?? "—"}</TableCell>
-              <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">
+              <TableCell className="hidden max-w-44 truncate text-sm md:table-cell">{e.reportingManagerName ?? <span className="text-muted-foreground">Not set</span>}</TableCell>
+              <TableCell className="hidden text-sm text-muted-foreground xl:table-cell">
                 {employmentTypeLabel[e.employmentType] ?? e.employmentType}
               </TableCell>
-              <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">
+              <TableCell className="hidden text-sm text-muted-foreground xl:table-cell">
                 {new Date(e.joinDate).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
               </TableCell>
               <TableCell>
@@ -123,7 +127,7 @@ export function EmployeeTable({ employees, loading }: { employees: Employee[]; l
                       Edit
                     </DropdownMenuItem>
                     {canChangeRole(e) && (
-                      <DropdownMenuItem onClick={() => setRoleTarget({ userId: e.loginUserId!, name: e.fullName, role: e.loginRole! })}>
+                      <DropdownMenuItem onClick={() => setRoleTarget({ userId: e.loginUserId!, name: e.fullName, role: e.loginRole!, customRoleId: e.loginCustomRoleId, customRoleName: e.loginRoleName })}>
                         <KeyRound className="size-4" />
                         Change role
                       </DropdownMenuItem>

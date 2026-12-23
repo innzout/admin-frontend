@@ -74,7 +74,7 @@ export function GenerateRunDialog() {
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <Label>Month</Label>
+              <Label required>Month</Label>
               <Controller
                 control={control}
                 name="month"
@@ -95,7 +95,7 @@ export function GenerateRunDialog() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label>Year</Label>
+              <Label required>Year</Label>
               <Controller
                 control={control}
                 name="year"

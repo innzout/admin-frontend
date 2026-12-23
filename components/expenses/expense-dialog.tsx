@@ -18,7 +18,8 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCreateExpense, useExpenseCategories } from "@/hooks/use-expenses";
-import { useEmployees } from "@/hooks/use-employees";
+import { EmployeeLookup } from "@/components/common/employee-lookup";
+import { Lookup } from "@/components/common/lookup";
 import { useProjects } from "@/hooks/use-projects";
 import { ApiError } from "@/lib/api";
 import type { Role } from "@/lib/types";
@@ -49,7 +50,6 @@ export function ExpenseDialog({
   callerRole: Role;
 }) {
   const { data: categories } = useExpenseCategories();
-  const { data: employeePage } = useEmployees({ limit: 100 });
   const { data: projectsResult } = useProjects({ limit: 100 });
   const createExpense = useCreateExpense();
   const canSubmitOnBehalf = callerRole === "admin" || callerRole === "hr";
@@ -108,14 +108,14 @@ export function ExpenseDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="ex-title">Title</Label>
+            <Label htmlFor="ex-title" required>Title</Label>
             <Input id="ex-title" {...register("title")} />
             {errors.title && <p className="text-sm text-destructive">{errors.title.message}</p>}
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label>Category</Label>
+              <Label required>Category</Label>
               <Controller
                 control={control}
                 name="categoryId"
@@ -137,7 +137,7 @@ export function ExpenseDialog({
               {errors.categoryId && <p className="text-sm text-destructive">{errors.categoryId.message}</p>}
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ex-amount">Amount</Label>
+              <Label htmlFor="ex-amount" required>Amount</Label>
               <Input id="ex-amount" type="number" step="0.01" {...register("amount", { valueAsNumber: true })} />
               {errors.amount && <p className="text-sm text-destructive">{errors.amount.message}</p>}
             </div>
@@ -150,21 +150,14 @@ export function ExpenseDialog({
                 control={control}
                 name="employeeId"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={(v) => v && field.onChange(v)}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={SELF}>Myself</SelectItem>
-                      {(employeePage?.employees ?? [])
-                        .filter((e) => e.status === "active")
-                        .map((e) => (
-                          <SelectItem key={e.id} value={e.id}>
-                            {e.fullName} — {e.designation}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
+                  <EmployeeLookup
+                    aria-label="Employee"
+                    value={field.value === SELF ? "" : field.value}
+                    onValueChange={(id) => field.onChange(id || SELF)}
+                    include={(e) => e.status === "active"}
+                    placeholder="Myself — or search name or code"
+                    enabled={open}
+                  />
                 )}
               />
             </div>
@@ -177,24 +170,18 @@ export function ExpenseDialog({
                 control={control}
                 name="projectId"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={(v) => v && field.onChange(v)}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NO_PROJECT}>No project</SelectItem>
-                      {(projectsResult?.projects ?? []).map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Lookup
+                    aria-label="Project"
+                    options={(projectsResult?.projects ?? []).map((p) => ({ value: p.id, label: p.name, detail: p.code }))}
+                    value={field.value === NO_PROJECT ? "" : field.value}
+                    onValueChange={(id) => field.onChange(id || NO_PROJECT)}
+                    placeholder="No project — search name or code"
+                  />
                 )}
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ex-date">Date</Label>
+              <Label htmlFor="ex-date" required>Date</Label>
               <Input id="ex-date" type="date" {...register("expenseDate")} />
               {errors.expenseDate && <p className="text-sm text-destructive">{errors.expenseDate.message}</p>}
             </div>

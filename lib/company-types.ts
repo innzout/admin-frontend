@@ -136,6 +136,7 @@ export interface InternEvaluationInput {
 export interface InternMentor {
   id: string;
   fullName: string;
+  employeeCode: string;
   role: string;
 }
 
@@ -218,6 +219,18 @@ export interface LedgerInput {
   clientId?: string;
   projectId?: string;
   notes?: string;
+  /** One UUID per form submission; a retry with it is not saved twice. */
+  idempotencyKey?: string;
+}
+
+/** One page of entries; the totals cover every entry the filter matches. */
+export interface LedgerPage {
+  entries: LedgerEntry[];
+  total: number;
+  page: number;
+  limit: number;
+  totalIn: number;
+  totalOut: number;
 }
 
 export interface LedgerSummary {

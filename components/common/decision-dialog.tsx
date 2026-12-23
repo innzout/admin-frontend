@@ -61,7 +61,7 @@ export function DecisionDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="decision-note">{noteRequired ? "Reason" : "Note (optional)"}</Label>
+          <Label htmlFor="decision-note" required={noteRequired}>{noteRequired ? "Reason" : "Note (optional)"}</Label>
           <Textarea
             id="decision-note"
             value={note}

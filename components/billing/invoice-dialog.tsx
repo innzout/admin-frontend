@@ -18,7 +18,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCreateInvoice, useUpdateInvoice } from "@/hooks/use-invoices";
 import { useClients } from "@/hooks/use-clients";
 import { useProjects } from "@/hooks/use-projects";
@@ -26,6 +25,7 @@ import { formatInrFull } from "@/lib/format";
 import { ApiError } from "@/lib/api";
 import type { Invoice } from "@/lib/types";
 import { requiredSelect, requiredDate, percent, optionalText, endNotBeforeStart, LIMITS } from "@/lib/validation";
+import { Lookup } from "@/components/common/lookup";
 import { localIsoDate } from "@/lib/dates";
 
 const NO_PROJECT = "none";
@@ -144,23 +144,20 @@ export function InvoiceDialog({
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label>Client</Label>
+              <Label required>Client</Label>
               <Controller
                 control={control}
                 name="clientId"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={(v) => v && field.onChange(v)}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select client" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(clientsResult?.clients ?? []).map((c) => (
-                        <SelectItem key={c.id} value={c.id}>
-                          {c.companyName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Lookup
+                    aria-label="Client"
+                    options={(clientsResult?.clients ?? []).map((c) => ({ value: c.id, label: c.companyName, detail: c.contactPerson }))}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    invalid={!!errors.clientId}
+                    clearable={false}
+                    placeholder="Search client…"
+                  />
                 )}
               />
               {errors.clientId && <p className="text-sm text-destructive">{errors.clientId.message}</p>}
@@ -171,29 +168,23 @@ export function InvoiceDialog({
                 control={control}
                 name="projectId"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={(v) => v && field.onChange(v)}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NO_PROJECT}>No project</SelectItem>
-                      {(projectsResult?.projects ?? []).map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Lookup
+                    aria-label="Project"
+                    options={(projectsResult?.projects ?? []).map((p) => ({ value: p.id, label: p.name, detail: p.code }))}
+                    value={field.value === NO_PROJECT ? "" : field.value}
+                    onValueChange={(id) => field.onChange(id || NO_PROJECT)}
+                    placeholder="No project — search name or code"
+                  />
                 )}
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="inv-issue">Issue date</Label>
+              <Label htmlFor="inv-issue" required>Issue date</Label>
               <Input id="inv-issue" type="date" {...register("issueDate")} />
               {errors.issueDate && <p className="text-sm text-destructive">{errors.issueDate.message}</p>}
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="inv-due">Due date</Label>
+              <Label htmlFor="inv-due" required>Due date</Label>
               <Input id="inv-due" type="date" {...register("dueDate")} />
               {errors.dueDate && <p className="text-sm text-destructive">{errors.dueDate.message}</p>}
             </div>
@@ -201,7 +192,7 @@ export function InvoiceDialog({
 
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
-              <Label>Line items</Label>
+              <Label required>Line items</Label>
               <Button
                 type="button"
                 variant="outline"
@@ -237,7 +228,7 @@ export function InvoiceDialog({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="inv-tax">Tax %</Label>
+              <Label htmlFor="inv-tax" required>Tax %</Label>
               <Input id="inv-tax" type="number" step="0.01" max={100} {...register("taxPercent", { valueAsNumber: true })} />
             </div>
             <div className="flex flex-col justify-end gap-1 rounded-lg border bg-muted/30 p-2.5 text-sm">

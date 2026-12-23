@@ -8,7 +8,7 @@ import type {
   LeadActivity,
   LeadInput,
   LeadSummary,
-  LedgerEntry,
+  LedgerPage,
   LedgerInput,
   LedgerSummary,
   MilestoneInput,
@@ -76,10 +76,10 @@ export function useAddLeadActivity(id: string) {
 
 /* ---------- Payments ledger ---------- */
 
-export function useLedger(f: { direction?: string; category?: string; from?: string; to?: string; search?: string } = {}) {
+export function useLedger(f: { direction?: string; category?: string; from?: string; to?: string; search?: string; page?: number } = {}) {
   return useQuery({
     queryKey: ["ledger", f],
-    queryFn: () => api<{ entries: LedgerEntry[] }>(`/api/v1/ledger?${qs(f)}`).then((r) => r.entries),
+    queryFn: () => api<LedgerPage>(`/api/v1/ledger?${qs(f)}`),
     placeholderData: (prev) => prev,
   });
 }

@@ -2,21 +2,17 @@
 
 import { useMemo, useState } from "react";
 import { RefreshCw, Search, UserCog } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AvatarInitials } from "@/components/common/avatar-initials";
-import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { EmptyState } from "@/components/common/empty-state";
 import { StatusBadge } from "@/components/common/status-badge";
-import { useLogins, useSetLoginRole } from "@/hooks/use-logins";
-import { ROLES, roleLabel } from "@/lib/access";
-import { changeImpact } from "./change-role-dialog";
-import { ApiError } from "@/lib/api";
+import { useLogins } from "@/hooks/use-logins";
+import { ROLES, displayRole } from "@/lib/access";
 import type { Login, Role } from "@/lib/types";
+import { ChangeRoleDialog, type RoleTarget } from "./change-role-dialog";
 
 const MAX_SEARCH = 60;
 
@@ -25,45 +21,32 @@ function formatLastLogin(iso?: string): string {
   return `Last sign-in ${new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
+const toTarget = (l: Login): RoleTarget => ({ userId: l.id, name: l.name, role: l.role, customRoleId: l.customRoleId, customRoleName: l.customRoleName });
+
 export function LoginRoles({ myUserId }: { myUserId: string }) {
   const { data: logins, isLoading, isError, refetch, isFetching } = useLogins();
-  const setRole = useSetLoginRole();
   const [query, setQuery] = useState("");
-  const [pending, setPending] = useState<{ login: Login; role: Role } | null>(null);
+  const [target, setTarget] = useState<RoleTarget | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!logins || !q) return logins ?? [];
-    return logins.filter((l) => [l.name, l.username, l.employeeCode ?? "", l.designation ?? ""].some((v) => v.toLowerCase().includes(q)));
+    return logins.filter((l) => [l.name, l.username, l.employeeCode ?? "", l.designation ?? "", l.customRoleName ?? ""].some((v) => v.toLowerCase().includes(q)));
   }, [logins, query]);
 
+  // Counted by access level (a custom role counts under its base).
   const counts = useMemo(() => {
     const c: Partial<Record<Role, number>> = {};
     for (const l of logins ?? []) if (l.isActive) c[l.role] = (c[l.role] ?? 0) + 1;
     return c;
   }, [logins]);
 
-  const applyChange = () => {
-    if (!pending || setRole.isPending) return;
-    const { login, role } = pending;
-    setRole.mutate(
-      { id: login.id, role },
-      {
-        onSuccess: () => toast.success(`${login.name} is now ${roleLabel(role)}`),
-        onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not change the role"),
-        onSettled: () => setPending(null),
-      },
-    );
-  };
-
   return (
     <Card className="gap-0 py-0">
       <div className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h2 className="font-heading font-semibold">Logins</h2>
-          <p className="text-xs text-muted-foreground">
-            {ROLES.map((r) => `${counts[r.role] ?? 0} ${r.label}`).join(" · ")}
-          </p>
+          <p className="text-xs text-muted-foreground">{ROLES.map((r) => `${counts[r.role] ?? 0} ${r.label}`).join(" · ")}</p>
         </div>
         <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -71,7 +54,7 @@ export function LoginRoles({ myUserId }: { myUserId: string }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             maxLength={MAX_SEARCH}
-            placeholder="Search name, code or username"
+            placeholder="Search name, code, username or role"
             aria-label="Search logins"
             className="pl-8"
           />
@@ -92,7 +75,7 @@ export function LoginRoles({ myUserId }: { myUserId: string }) {
           </Button>
         </div>
       ) : filtered.length === 0 ? (
-        <EmptyState icon={UserCog} title={query ? "No matching logins" : "No logins yet"} hint={query ? "Try another search." : "Give an employee a login below or from their profile."} />
+        <EmptyState icon={UserCog} title={query ? "No records found" : "No logins yet"} hint={query ? "Try another search." : "Give an employee a login below or from their profile."} />
       ) : (
         <ul className="divide-y">
           {filtered.map((l) => {
@@ -109,38 +92,24 @@ export function LoginRoles({ myUserId }: { myUserId: string }) {
                   </p>
                 </div>
                 {!l.isActive && <StatusBadge tone="neutral">Deactivated</StatusBadge>}
-                <Select
-                  value={l.role}
-                  disabled={isMe || !l.isActive || setRole.isPending}
-                  onValueChange={(v) => v && v !== l.role && setPending({ login: l, role: v as Role })}
+                <StatusBadge tone={l.role === "admin" ? "accent" : "info"}>{displayRole(l.role, l.customRoleName)}</StatusBadge>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isMe || !l.isActive}
+                  title={isMe ? "You can't change your own role" : !l.isActive ? "Deactivated logins can't be changed" : undefined}
+                  onClick={() => setTarget(toTarget(l))}
+                  aria-label={`Change role for ${l.name}`}
                 >
-                  <SelectTrigger className="w-full sm:w-36" aria-label={`Role for ${l.name}`} title={isMe ? "You can't change your own role" : undefined}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ROLES.map((r) => (
-                      <SelectItem key={r.role} value={r.role}>
-                        {r.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  Change
+                </Button>
               </li>
             );
           })}
         </ul>
       )}
 
-      <ConfirmDialog
-        open={!!pending}
-        onOpenChange={(open) => !open && !setRole.isPending && setPending(null)}
-        title={pending ? `Make ${pending.login.name} ${roleLabel(pending.role)}?` : ""}
-        description={pending ? `Currently ${roleLabel(pending.login.role)}. ${changeImpact(pending.login.role, pending.role)}` : ""}
-        confirmLabel="Change role"
-        destructive={pending?.role === "admin" || pending?.login.role === "admin"}
-        isPending={setRole.isPending}
-        onConfirm={applyChange}
-      />
+      <ChangeRoleDialog target={target} onOpenChange={(open) => !open && setTarget(null)} />
     </Card>
   );
 }

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { NativeSelect } from "@/components/company/native-select";
+import { Lookup } from "@/components/common/lookup";
 import { FormField } from "@/components/common/form-field";
 import { useCompany } from "@/hooks/use-settings";
 import { useEmployees } from "@/hooks/use-employees";
@@ -38,15 +38,15 @@ export function NewDocumentDialog({ open, onOpenChange }: { open: boolean; onOpe
   const options = (() => {
     switch (link) {
       case "employee":
-        return (employees?.employees ?? []).filter((e) => e.employmentType !== "intern").map((e) => ({ id: e.id, label: `${e.fullName} — ${e.designation}` }));
+        return (employees?.employees ?? []).filter((e) => e.employmentType !== "intern").map((e) => ({ value: e.id, label: e.fullName, detail: e.employeeCode }));
       case "intern":
-        return (employees?.employees ?? []).filter((e) => e.employmentType === "intern").map((e) => ({ id: e.id, label: `${e.fullName} — ${e.designation}` }));
+        return (employees?.employees ?? []).filter((e) => e.employmentType === "intern").map((e) => ({ value: e.id, label: e.fullName, detail: e.employeeCode }));
       case "client":
-        return (clients?.clients ?? []).map((c) => ({ id: c.id, label: c.companyName }));
+        return (clients?.clients ?? []).map((c) => ({ value: c.id, label: c.companyName, detail: c.contactPerson }));
       case "invoice":
         return (invoices?.invoices ?? [])
           .filter((i) => !template?.invoiceStatuses || template.invoiceStatuses.includes(i.status))
-          .map((i) => ({ id: i.id, label: `${i.invoiceNumber} — ${i.clientName} (${i.status})` }));
+          .map((i) => ({ value: i.id, label: `${i.invoiceNumber} — ${i.clientName}`, detail: i.status }));
       default:
         return [];
     }
@@ -133,14 +133,12 @@ export function NewDocumentDialog({ open, onOpenChange }: { open: boolean; onOpe
                 error={recordError}
                 hint={recordRequired ? undefined : `Optional — fills in the ${LINK_LABEL[link].toLowerCase()}'s details for you.`}
               >
-                <NativeSelect value={recordId} onChange={(e) => setRecordId(e.target.value)}>
-                  <option value="">{recordRequired ? "Select…" : "None — I'll type the details"}</option>
-                  {options.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.label}
-                    </option>
-                  ))}
-                </NativeSelect>
+                <Lookup
+                  options={options}
+                  value={recordId}
+                  onValueChange={setRecordId}
+                  placeholder={recordRequired ? "Search…" : "None — I'll type the details"}
+                />
               </FormField>
             )}
             {link === "invoice" && options.length === 0 && (

@@ -28,6 +28,8 @@ const schema = z.object({
   paidOn: requiredDate("Payment date").refine((v) => v <= localIsoDate(), "Payment date can't be in the future"),
   method: optionalText(50).optional(),
   reference: optionalText(100).optional(),
+  // Set when the form opens and kept across retries, so a timeout can't record it twice.
+  idempotencyKey: z.string(),
 });
 type FormValues = z.infer<typeof schema>;
 
@@ -50,7 +52,7 @@ export function RecordPaymentDialog({
 
   useEffect(() => {
     if (!open || !invoice) return;
-    reset({ amount: invoice.balanceDue, paidOn: localIsoDate(), method: "", reference: "" });
+    reset({ amount: invoice.balanceDue, paidOn: localIsoDate(), method: "", reference: "", idempotencyKey: crypto.randomUUID() });
   }, [open, invoice, reset]);
 
   if (!invoice) return null;
@@ -59,7 +61,13 @@ export function RecordPaymentDialog({
     recordPayment.mutate(
       {
         id: invoice.id,
-        input: { amount: values.amount, paidOn: values.paidOn, method: values.method || undefined, reference: values.reference || undefined },
+        input: {
+          amount: values.amount,
+          paidOn: values.paidOn,
+          method: values.method || undefined,
+          reference: values.reference || undefined,
+          idempotencyKey: values.idempotencyKey,
+        },
       },
       {
         onSuccess: (inv) => {
@@ -82,12 +90,12 @@ export function RecordPaymentDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pay-amount">Amount</Label>
+            <Label htmlFor="pay-amount" required>Amount</Label>
             <Input id="pay-amount" type="number" step="0.01" {...register("amount", { valueAsNumber: true })} />
             {errors.amount && <p className="text-sm text-destructive">{errors.amount.message}</p>}
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pay-date">Paid on</Label>
+            <Label htmlFor="pay-date" required>Paid on</Label>
             <Input id="pay-date" type="date" {...register("paidOn")} />
             {errors.paidOn && <p className="text-sm text-destructive">{errors.paidOn.message}</p>}
           </div>

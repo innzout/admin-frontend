@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
+import { Lookup } from "@/components/common/lookup";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -59,6 +60,7 @@ export function InternDialog({ intern, open, onOpenChange }: { intern: Intern | 
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     setError,
@@ -114,16 +116,20 @@ export function InternDialog({ intern, open, onOpenChange }: { intern: Intern | 
             <Input maxLength={200} placeholder="B.E. CSE, 3rd year" {...register("course")} />
           </FormField>
           <FormField label="Mentor" error={errors.mentorId?.message}>
-            <NativeSelect {...register("mentorId")}>
-              <option value="">No mentor</option>
-              {(mentors ?? []).map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.fullName} · {roleLabel(m.role)}
-                </option>
-              ))}
-            </NativeSelect>
+            <Controller
+              control={control}
+              name="mentorId"
+              render={({ field }) => (
+                <Lookup
+                  options={(mentors ?? []).map((m) => ({ value: m.id, label: m.fullName, detail: `${m.employeeCode} · ${roleLabel(m.role)}` }))}
+                  value={field.value ?? ""}
+                  onValueChange={field.onChange}
+                  placeholder="No mentor — search name or code"
+                />
+              )}
+            />
           </FormField>
-          <FormField label="Monthly stipend (₹)" error={errors.stipend?.message}>
+          <FormField label="Monthly stipend (₹)" required error={errors.stipend?.message}>
             <Input type="number" inputMode="decimal" min={0} step="0.01" {...register("stipend", { valueAsNumber: true })} />
           </FormField>
           <FormField label="Start date" required error={errors.startDate?.message}>

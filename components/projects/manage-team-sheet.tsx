@@ -5,12 +5,11 @@ import { toast } from "sonner";
 import { Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { AvatarInitials } from "@/components/common/avatar-initials";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { useAddProjectMember, useRemoveProjectMember } from "@/hooks/use-projects";
-import { useEmployees } from "@/hooks/use-employees";
+import { EmployeeLookup } from "@/components/common/employee-lookup";
 import { ApiError } from "@/lib/api";
 import type { Project, ProjectMember } from "@/lib/types";
 
@@ -18,13 +17,11 @@ export function ManageTeamSheet({ project }: { project: Project }) {
   const [open, setOpen] = useState(false);
   const [employeeId, setEmployeeId] = useState("");
   const [role, setRole] = useState("");
-  const { data: employeePage } = useEmployees({ limit: 100 });
   const addMember = useAddProjectMember();
   const removeMember = useRemoveProjectMember();
   const [removeTarget, setRemoveTarget] = useState<ProjectMember | null>(null);
 
   const memberIds = new Set(project.members.map((m) => m.employeeId));
-  const candidates = (employeePage?.employees ?? []).filter((e) => e.status === "active" && !memberIds.has(e.id));
 
   const handleAdd = () => {
     if (!employeeId) return;
@@ -67,18 +64,13 @@ export function ManageTeamSheet({ project }: { project: Project }) {
 
         <div className="flex items-end gap-2 px-4">
           <div className="flex-1">
-            <Select value={employeeId} onValueChange={(v) => v && setEmployeeId(v)}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select employee" />
-              </SelectTrigger>
-              <SelectContent>
-                {candidates.map((e) => (
-                  <SelectItem key={e.id} value={e.id}>
-                    {e.fullName} — {e.designation}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <EmployeeLookup
+              aria-label="Employee to add"
+              value={employeeId}
+              onValueChange={setEmployeeId}
+              include={(e) => e.status === "active" && !memberIds.has(e.id)}
+              emptyText="No one else to add"
+            />
           </div>
           <Button size="sm" disabled={!employeeId || addMember.isPending} onClick={handleAdd}>
             Add

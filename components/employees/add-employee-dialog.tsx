@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, Controller } from "react-hook-form";
 import { z } from "zod";
@@ -53,9 +54,22 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-export function AddEmployeeDialog() {
+/**
+ * Adds a person. As "intern" (from the Interns page) the type is preset and,
+ * once saved (and any temporary password has been seen), the new intern's
+ * profile opens with the internship form so college, mentor and stipend
+ * can be filled in straight away.
+ */
+export function AddEmployeeDialog({ kind = "employee", triggerClassName }: { kind?: "employee" | "intern"; triggerClassName?: string }) {
+  const isIntern = kind === "intern";
+  const noun = isIntern ? "Intern" : "Employee";
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [credentials, setCredentials] = useState<TempCredentials | null>(null);
+  // The intern profile to open after the password dialog closes.
+  const [nextInternId, setNextInternId] = useState<string | null>(null);
+  const openInternSetup = (id: string) => router.push(`/interns/${id}?setup=1`);
+  const blank = { employmentType: isIntern ? ("intern" as const) : ("full_time" as const), designation: isIntern ? "Intern" : "", createLogin: true };
   const { data: departments } = useDepartments();
   const createEmployee = useCreateEmployee();
 
@@ -67,7 +81,7 @@ export function AddEmployeeDialog() {
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { employmentType: "full_time", createLogin: true },
+    defaultValues: blank,
   });
 
   const onSubmit = (values: FormValues) => {
@@ -82,7 +96,9 @@ export function AddEmployeeDialog() {
           toast.success(
             `${res.employee.fullName} was added (${res.employee.employeeCode})`,
           );
+          const internId = res.employee.employmentType === "intern" && isIntern ? res.employee.id : null;
           if (res.tempPassword) {
+            setNextInternId(internId);
             setCredentials({
               name: res.employee.fullName,
               username: res.employee.employeeCode.toLowerCase(),
@@ -90,12 +106,13 @@ export function AddEmployeeDialog() {
             });
           }
           if (res.warning) toast.warning(res.warning);
-          reset();
+          reset(blank);
           setOpen(false);
+          if (internId && !res.tempPassword) openInternSetup(internId);
         },
         onError: (err) => {
           toast.error(
-            err instanceof ApiError ? err.message : "Could not add employee",
+            err instanceof ApiError ? err.message : `Could not add ${noun.toLowerCase()}`,
           );
         },
       },
@@ -106,22 +123,30 @@ export function AddEmployeeDialog() {
     <>
       <TempPasswordDialog
         credentials={credentials}
-        onClose={() => setCredentials(null)}
+        onClose={() => {
+          setCredentials(null);
+          if (nextInternId) {
+            setNextInternId(null);
+            openInternSetup(nextInternId);
+          }
+        }}
       />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger
           render={
-            <Button>
+            <Button className={triggerClassName}>
               <Plus className="size-4" />
-              Add Employee
+              Add {noun}
             </Button>
           }
         />
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Add Employee</DialogTitle>
+            <DialogTitle>Add {noun}</DialogTitle>
             <DialogDescription>
-              Creates the HR record. Optionally provisions a portal login.
+              {isIntern
+                ? "Creates the intern's record and login. College, mentor and stipend come next."
+                : "Creates the HR record. Optionally provisions a portal login."}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -131,7 +156,7 @@ export function AddEmployeeDialog() {
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="col-span-2 flex flex-col gap-1.5">
-                <Label htmlFor="fullName">Full name</Label>
+                <Label htmlFor="fullName" required>Full name</Label>
                 <Input
                   id="fullName"
                   maxLength={150}
@@ -145,7 +170,7 @@ export function AddEmployeeDialog() {
                 )}
               </div>
               <div className="col-span-2 flex flex-col gap-1.5">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email" required>Email</Label>
                 <Input
                   id="email"
                   type="email"
@@ -164,7 +189,7 @@ export function AddEmployeeDialog() {
                 <Input id="phone" {...phoneInput} {...register("phone")} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="joinDate">Join date</Label>
+                <Label htmlFor="joinDate" required>Join date</Label>
                 <Input id="joinDate" type="date" {...register("joinDate")} />
                 {errors.joinDate && (
                   <p className="text-sm text-destructive">
@@ -173,7 +198,7 @@ export function AddEmployeeDialog() {
                 )}
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="designation">Designation</Label>
+                <Label htmlFor="designation" required>Designation</Label>
                 <Input
                   id="designation"
                   placeholder="e.g. React Developer"
@@ -187,7 +212,7 @@ export function AddEmployeeDialog() {
                 )}
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Employment type</Label>
+                <Label required>Employment type</Label>
                 <Controller
                   control={control}
                   name="employmentType"
@@ -247,7 +272,7 @@ export function AddEmployeeDialog() {
                 Cancel
               </Button>
               <Button type="submit" disabled={createEmployee.isPending}>
-                {createEmployee.isPending ? "Adding…" : "Add Employee"}
+                {createEmployee.isPending ? "Adding…" : `Add ${noun}`}
               </Button>
             </DialogFooter>
           </form>

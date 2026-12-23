@@ -52,7 +52,8 @@ function TeamBoard() {
   });
   const reviewTasks = queue?.tasks ?? [];
 
-  const list = (members ?? []).filter((m) => m.fullName.toLowerCase().includes(search.trim().toLowerCase()));
+  const q = search.trim().toLowerCase();
+  const list = (members ?? []).filter((m) => m.fullName.toLowerCase().includes(q) || m.employeeCode.toLowerCase().includes(q));
   const totals = (members ?? []).reduce(
     (t, m) => ({
       open: t.open + m.open,
@@ -84,7 +85,7 @@ function TeamBoard() {
 
       <ReviewQueue tasks={reviewTasks} onOpen={(t) => linkedTask.open(t.id)} />
 
-      <SearchInput value={search} onChange={setSearch} placeholder="Search people…" className="w-full sm:w-72" />
+      <SearchInput value={search} onChange={setSearch} placeholder="Search name or code…" className="w-full sm:w-72" />
 
       {isError ? (
         <Card className="items-center gap-3 py-10">
@@ -115,7 +116,7 @@ function TeamBoard() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{m.fullName}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {m.designation}
+                    {m.employeeCode} · {m.designation}
                     {m.employmentType === "intern" && " · Intern"}
                   </p>
                 </div>

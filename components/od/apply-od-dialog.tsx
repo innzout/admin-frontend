@@ -16,9 +16,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApplyOd } from "@/hooks/use-od";
-import { useEmployees } from "@/hooks/use-employees";
+import { EmployeeLookup } from "@/components/common/employee-lookup";
 import { ApiError } from "@/lib/api";
 import type { Role } from "@/lib/types";
 import { requiredDate, requiredText, optionalText } from "@/lib/validation";
@@ -46,7 +45,6 @@ export function ApplyOdDialog({
   onOpenChange: (open: boolean) => void;
   callerRole: Role;
 }) {
-  const { data: employeePage } = useEmployees({ limit: 100 });
   const applyOd = useApplyOd();
   const canApplyOnBehalf = callerRole === "admin" || callerRole === "hr";
 
@@ -100,21 +98,14 @@ export function ApplyOdDialog({
                 control={control}
                 name="employeeId"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={(v) => v && field.onChange(v)}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={SELF}>Myself</SelectItem>
-                      {(employeePage?.employees ?? [])
-                        .filter((e) => e.status === "active")
-                        .map((e) => (
-                          <SelectItem key={e.id} value={e.id}>
-                            {e.fullName} — {e.designation}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
+                  <EmployeeLookup
+                    aria-label="Employee"
+                    value={field.value === SELF ? "" : field.value}
+                    onValueChange={(id) => field.onChange(id || SELF)}
+                    include={(e) => e.status === "active"}
+                    placeholder="Myself — or search name or code"
+                    enabled={open}
+                  />
                 )}
               />
             </div>
@@ -122,11 +113,11 @@ export function ApplyOdDialog({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="od-fromDate">From</Label>
+              <Label htmlFor="od-fromDate" required>From</Label>
               <Input id="od-fromDate" type="date" {...register("fromDate")} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="od-toDate">To</Label>
+              <Label htmlFor="od-toDate" required>To</Label>
               <Input id="od-toDate" type="date" {...register("toDate")} />
             </div>
             {errors.toDate && <p className="col-span-2 text-sm text-destructive">{errors.toDate.message}</p>}
@@ -138,7 +129,7 @@ export function ApplyOdDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="od-purpose">Purpose</Label>
+            <Label htmlFor="od-purpose" required>Purpose</Label>
             <Textarea id="od-purpose" {...register("purpose")} />
             {errors.purpose && <p className="text-sm text-destructive">{errors.purpose.message}</p>}
           </div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowRightLeft, Send } from "lucide-react";
@@ -14,7 +14,7 @@ import { NativeSelect } from "@/components/company/native-select";
 import { FormField } from "@/components/common/form-field";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { useAddLeadActivity, useConvertLead, useLeadActivities, useSaveLead } from "@/hooks/use-company";
-import { useEmployees } from "@/hooks/use-employees";
+import { EmployeeLookup } from "@/components/common/employee-lookup";
 import { timeAgo } from "@/lib/format";
 import { LEAD_STAGES, leadStageLabel, type Lead } from "@/lib/company-types";
 import { amount, optionalDate, optionalEmail, optionalPhone, optionalText, requiredText, showApiError, LIMITS } from "@/lib/validation";
@@ -82,7 +82,6 @@ export function LeadDialog({ lead, open, onOpenChange }: { lead: Lead | null; op
   const [confirmConvert, setConfirmConvert] = useState(false);
   const save = useSaveLead();
   const convert = useConvertLead();
-  const { data: employees } = useEmployees({ status: "active", limit: 100 });
   const { data: activities } = useLeadActivities(lead?.id);
   const addActivity = useAddLeadActivity(lead?.id ?? "");
 
@@ -176,7 +175,7 @@ export function LeadDialog({ lead, open, onOpenChange }: { lead: Lead | null; op
               ))}
             </NativeSelect>
           </FormField>
-          <FormField label="Estimated value (₹)" error={errors.estimatedValue?.message}>
+          <FormField label="Estimated value (₹)" required error={errors.estimatedValue?.message}>
             <Input type="number" inputMode="decimal" min={0} step="0.01" {...register("estimatedValue", { valueAsNumber: true })} />
           </FormField>
           <FormField label="Stage" required error={errors.stage?.message}>
@@ -189,14 +188,19 @@ export function LeadDialog({ lead, open, onOpenChange }: { lead: Lead | null; op
             </NativeSelect>
           </FormField>
           <FormField label="Owner" error={errors.ownerId?.message}>
-            <NativeSelect {...register("ownerId")}>
-              <option value="">Unassigned</option>
-              {employees?.employees.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.fullName}
-                </option>
-              ))}
-            </NativeSelect>
+            <Controller
+              control={control}
+              name="ownerId"
+              render={({ field }) => (
+                <EmployeeLookup
+                  value={field.value ?? ""}
+                  onValueChange={field.onChange}
+                  include={(e) => e.status === "active"}
+                  placeholder="Unassigned — search name or code"
+                  enabled={open}
+                />
+              )}
+            />
           </FormField>
           <FormField label="Next follow-up" error={errors.nextFollowUp?.message}>
             <Input type="date" {...register("nextFollowUp")} />

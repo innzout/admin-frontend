@@ -19,7 +19,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useApplyLeave, useLeaveTypes } from "@/hooks/use-leave";
-import { useEmployees } from "@/hooks/use-employees";
+import { EmployeeLookup } from "@/components/common/employee-lookup";
 import { ApiError } from "@/lib/api";
 import type { Role } from "@/lib/types";
 import { requiredSelect, requiredDate, requiredText } from "@/lib/validation";
@@ -58,7 +58,6 @@ export function ApplyLeaveDialog({
   callerRole: Role;
 }) {
   const { data: leaveTypes } = useLeaveTypes();
-  const { data: employeePage } = useEmployees({ limit: 100 });
   const applyLeave = useApplyLeave();
   const canApplyOnBehalf = callerRole === "admin" || callerRole === "hr";
 
@@ -113,28 +112,21 @@ export function ApplyLeaveDialog({
                 control={control}
                 name="employeeId"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={(v) => v && field.onChange(v)}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={SELF}>Myself</SelectItem>
-                      {(employeePage?.employees ?? [])
-                        .filter((e) => e.status === "active")
-                        .map((e) => (
-                          <SelectItem key={e.id} value={e.id}>
-                            {e.fullName} — {e.designation}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
+                  <EmployeeLookup
+                    aria-label="Employee"
+                    value={field.value === SELF ? "" : field.value}
+                    onValueChange={(id) => field.onChange(id || SELF)}
+                    include={(e) => e.status === "active"}
+                    placeholder="Myself — or search name or code"
+                    enabled={open}
+                  />
                 )}
               />
             </div>
           )}
 
           <div className="flex flex-col gap-1.5">
-            <Label>Leave type</Label>
+            <Label required>Leave type</Label>
             <Controller
               control={control}
               name="leaveTypeId"
@@ -158,11 +150,11 @@ export function ApplyLeaveDialog({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="fromDate">From</Label>
+              <Label htmlFor="fromDate" required>From</Label>
               <Input id="fromDate" type="date" {...register("fromDate")} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="toDate">To</Label>
+              <Label htmlFor="toDate" required>To</Label>
               <Input id="toDate" type="date" {...register("toDate")} />
             </div>
             {errors.toDate && <p className="col-span-2 text-sm text-destructive">{errors.toDate.message}</p>}
@@ -180,7 +172,7 @@ export function ApplyLeaveDialog({
           />
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reason">Reason</Label>
+            <Label htmlFor="reason" required>Reason</Label>
             <Textarea id="reason" maxLength={1000} aria-invalid={!!errors.reason} placeholder="Why do you need this leave?" {...register("reason")} />
             {errors.reason && <p className="text-sm text-destructive">{errors.reason.message}</p>}
           </div>

@@ -22,6 +22,18 @@ export type Access = "yes" | "own" | "no";
 /** Display name for a role value, e.g. "team_lead" -> "Team Lead". */
 export const roleLabel = (role: string) => ROLES.find((r) => r.role === role)?.label ?? role;
 
+/** What people see: the custom role's name when there is one, else the built-in label. */
+export const displayRole = (role: string, customName?: string | null) => customName || roleLabel(role);
+
+/**
+ * One value for a role picker: a built-in role ("hr") or a custom role
+ * ("custom:<id>"). Keeps both kinds in a single select.
+ */
+const CUSTOM_PREFIX = "custom:";
+export const roleChoice = (role: string, customRoleId?: string | null) => (customRoleId ? CUSTOM_PREFIX + customRoleId : role);
+export const parseRoleChoice = (choice: string): { role?: Role; customRoleId?: string } =>
+  choice.startsWith(CUSTOM_PREFIX) ? { customRoleId: choice.slice(CUSTOM_PREFIX.length) } : { role: choice as Role };
+
 export const ACTIONS: { action: string; access: Record<Role, Access> }[] = [
   { action: "Create, edit and delete projects and tasks", access: { admin: "yes", hr: "yes", manager: "yes", team_lead: "yes", employee: "no", intern: "no" } },
   { action: "Move a task's status and comment on it", access: { admin: "yes", hr: "yes", manager: "yes", team_lead: "yes", employee: "own", intern: "own" } },

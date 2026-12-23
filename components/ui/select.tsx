@@ -117,7 +117,14 @@ function SelectContent({
           {...props}
         >
           <SelectScrollUpButton />
-          <SelectPrimitive.List>{children}</SelectPrimitive.List>
+          <SelectPrimitive.List>
+            {/* An options list that came back empty says so instead of opening a blank box. */}
+            {React.Children.toArray(children).length === 0 ? (
+              <div className="px-3 py-4 text-center text-sm text-muted-foreground">No records found</div>
+            ) : (
+              children
+            )}
+          </SelectPrimitive.List>
           <SelectScrollDownButton />
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>

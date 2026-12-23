@@ -4,7 +4,8 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-function Label({ className, ...props }: React.ComponentProps<"label">) {
+/** A field label; `required` adds the red asterisk used on every mandatory field. */
+function Label({ className, required, children, ...props }: React.ComponentProps<"label"> & { required?: boolean }) {
   return (
     <label
       data-slot="label"
@@ -13,8 +14,26 @@ function Label({ className, ...props }: React.ComponentProps<"label">) {
         className
       )}
       {...props}
-    />
+    >
+      {required ? (
+        <span>
+          {children}
+          <RequiredMark />
+        </span>
+      ) : (
+        children
+      )}
+    </label>
   )
 }
 
-export { Label }
+/** The red asterisk for a mandatory field. Screen readers get `required` from the input itself. */
+function RequiredMark() {
+  return (
+    <span className="ml-0.5 text-destructive" aria-hidden>
+      *
+    </span>
+  )
+}
+
+export { Label, RequiredMark }

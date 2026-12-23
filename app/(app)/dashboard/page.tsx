@@ -1,19 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Area,
-  CartesianGrid,
-  Cell,
-  ComposedChart,
-  Line,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { CashTrendChart, LeadStageChart } from "@/components/charts";
 import {
   BarChart3,
   Briefcase,
@@ -223,32 +211,7 @@ function CompanyDashboard({ session }: { session: Session }) {
           viewAllHref="/payments"
           empty={!hasCashFlow && { icon: BarChart3, message: "Record a payment to see money in and out over time." }}
         >
-          <ResponsiveContainer width="100%" height={260}>
-            <ComposedChart data={revenueTrend}>
-              <defs>
-                <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#1565c0" stopOpacity={0.25} />
-                  <stop offset="100%" stopColor="#1565c0" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
-              <XAxis dataKey="month" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
-              <YAxis
-                tick={{ fontSize: 12 }}
-                tickLine={false}
-                axisLine={false}
-                width={56}
-                tickFormatter={formatInr}
-              />
-              <Tooltip
-                cursor={{ stroke: "var(--border)" }}
-                contentStyle={{ fontSize: 12, borderRadius: 8, borderColor: "var(--border)" }}
-                formatter={(value) => `₹${Number(value).toLocaleString("en-IN")}`}
-              />
-              <Area type="monotone" dataKey="revenue" stroke="#1565c0" strokeWidth={2} fill="url(#revenueFill)" />
-              <Line type="monotone" dataKey="target" stroke="#ef4444" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
-            </ComposedChart>
-          </ResponsiveContainer>
+          <CashTrendChart data={revenueTrend} />
         </PanelCard>
 
         <PanelCard
@@ -259,16 +222,7 @@ function CompanyDashboard({ session }: { session: Session }) {
           empty={leadStages.length === 0 && { icon: TrendingUp, message: "No leads yet. Add your first enquiry in Leads." }}
         >
           <div className="flex flex-col items-center gap-4">
-            <ResponsiveContainer width="100%" height={180}>
-              <PieChart>
-                <Pie data={leadStages} dataKey="value" nameKey="name" innerRadius={55} outerRadius={80} paddingAngle={2}>
-                  {leadStages.map((entry) => (
-                    <Cell key={entry.name} fill={entry.color} stroke="none" />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, borderColor: "var(--border)" }} />
-              </PieChart>
-            </ResponsiveContainer>
+            <LeadStageChart data={leadStages} />
             <div className="w-full space-y-2">
               {leadStages.map((s) => (
                 <div key={s.name} className="flex items-center justify-between text-sm">

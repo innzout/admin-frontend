@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Clock, Pencil, Plus, Scale, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CashFlowChart } from "@/components/charts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { KpiCard } from "@/components/common/kpi-card";
 import { PanelCard } from "@/components/common/panel-card";
 import { SearchInput } from "@/components/common/search-input";
+import { Pagination } from "@/components/common/pagination";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { StatusBadge } from "@/components/common/status-badge";
 import { LedgerDialog } from "@/components/company/ledger-dialog";
@@ -26,7 +27,14 @@ export default function PaymentsPage() {
   const [search, setSearch] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const { data: entries, isLoading, isError: entriesFailed, refetch: entriesRetry, isFetching: entriesRetrying } = useLedger({ direction: direction || undefined, search: search || undefined, from: from || undefined, to: to || undefined });
+  const [page, setPage] = useState(1);
+  // A changed filter starts again from its first page.
+  const filterBy = <T,>(set: (value: T) => void) => (value: T) => {
+    set(value);
+    setPage(1);
+  };
+  const { data: ledger, isLoading, isError: entriesFailed, refetch: entriesRetry, isFetching: entriesRetrying } = useLedger({ direction: direction || undefined, search: search || undefined, from: from || undefined, to: to || undefined, page });
+  const entries = ledger?.entries;
   const { data: summary } = useLedgerSummary();
   const del = useDeleteLedgerEntry();
   const [open, setOpen] = useState(false);
@@ -38,8 +46,6 @@ export default function PaymentsPage() {
     In: m.in,
     Out: m.out,
   }));
-  const shownIn = (entries ?? []).filter((e) => e.direction === "in").reduce((s, e) => s + e.amount, 0);
-  const shownOut = (entries ?? []).filter((e) => e.direction === "out").reduce((s, e) => s + e.amount, 0);
   const topOut = (summary?.categories ?? []).filter((c) => c.direction === "out").slice(0, 6);
   const maxOut = Math.max(1, ...topOut.map((c) => c.total));
 
@@ -77,17 +83,7 @@ export default function PaymentsPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <PanelCard title="Cash flow" subtitle="Last 6 months" className="lg:col-span-2">
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={chart}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
-              <XAxis dataKey="month" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
-              <YAxis tick={{ fontSize: 12 }} tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => (v >= 1000 ? `₹${Math.round(v / 1000)}K` : `₹${v}`)} />
-              <Tooltip formatter={(v) => inr(Number(v))} contentStyle={{ fontSize: 12, borderRadius: 8, borderColor: "var(--border)" }} />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Bar dataKey="In" fill="#1565c0" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Out" fill="#f87171" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <CashFlowChart data={chart} />
         </PanelCard>
         <PanelCard title="Where money goes" subtitle="Top spend categories, 6 months" contentClassName="flex flex-col gap-3">
           {topOut.length === 0 && <p className="text-sm text-muted-foreground">No expenses recorded yet.</p>}
@@ -110,7 +106,7 @@ export default function PaymentsPage() {
           {(["", "in", "out"] as const).map((d) => (
             <button
               key={d}
-              onClick={() => setDirection(d)}
+              onClick={() => filterBy(setDirection)(d)}
               className={cn(
                 "rounded-full px-3 py-1.5 text-sm font-medium",
                 direction === d ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground",
@@ -121,10 +117,10 @@ export default function PaymentsPage() {
           ))}
         </div>
         <div className="min-w-56 flex-1">
-          <SearchInput placeholder="Search party, notes, reference…" value={search} onChange={setSearch} />
+          <SearchInput placeholder="Search party, notes, reference…" value={search} onChange={filterBy(setSearch)} />
         </div>
-        <Input type="date" className="w-40" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From" />
-        <Input type="date" className="w-40" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To" />
+        <Input type="date" className="w-40" value={from} onChange={(e) => filterBy(setFrom)(e.target.value)} aria-label="From" />
+        <Input type="date" className="w-40" value={to} onChange={(e) => filterBy(setTo)(e.target.value)} aria-label="To" />
       </div>
 
       {entriesFailed && !entries ? (
@@ -201,13 +197,13 @@ export default function PaymentsPage() {
                 </tr>
               )}
             </tbody>
-            {entries && entries.length > 0 && (
+            {ledger && ledger.entries.length > 0 && (
               <tfoot className="border-t bg-muted/20 text-sm">
                 <tr>
                   <td colSpan={5} className="px-4 py-3 text-right text-muted-foreground">
-                    Shown: in {inr(shownIn)} · out {inr(shownOut)}
+                    All {ledger.total} matching: in {inr(ledger.totalIn)} · out {inr(ledger.totalOut)}
                   </td>
-                  <td className="px-4 py-3 text-right font-semibold tabular-nums">{inr(shownIn - shownOut)}</td>
+                  <td className="px-4 py-3 text-right font-semibold tabular-nums">{inr(ledger.totalIn - ledger.totalOut)}</td>
                   <td />
                 </tr>
               </tfoot>
@@ -215,6 +211,8 @@ export default function PaymentsPage() {
           </table>
         </div>
       )}
+
+      {ledger && <Pagination page={ledger.page} limit={ledger.limit} total={ledger.total} onPageChange={setPage} />}
 
       <LedgerDialog entry={editing} open={open} onOpenChange={setOpen} />
       <ConfirmDialog
@@ -229,6 +227,7 @@ export default function PaymentsPage() {
           del.mutate(deleting.id, {
             onSuccess: () => {
               toast.success("Payment deleted");
+              if (entries?.length === 1 && page > 1) setPage(page - 1); // that page is now empty
               setDeleting(null);
             },
             onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not delete"),

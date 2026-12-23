@@ -1,20 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { NativeSelect } from "@/components/company/native-select";
-import { SearchInput } from "@/components/common/search-input";
-import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
-import { useEmployee, useEmployees } from "@/hooks/use-employees";
+import { EmployeeLookup } from "@/components/common/employee-lookup";
+import { Lookup } from "@/components/common/lookup";
+import { useEmployees } from "@/hooks/use-employees";
 
 /** "Everyone I may see" — the API applies the caller's scope. */
 export const ALL_PEOPLE = "";
 
-/** Matches shown per search; searching narrows it, so company size doesn't matter. */
-const SEARCH_LIMIT = 50;
-
 /**
- * Whose attendance to show. Admin/HR search the whole company on the server;
- * anyone else chooses between themselves and their direct reports.
+ * Whose attendance to show. Admin/HR search the whole company by name or
+ * code; anyone else chooses between themselves and their direct reports.
+ * Clearing the choice goes back to everyone.
  */
 export function HistoryEmployeePicker({
   privileged,
@@ -27,41 +23,33 @@ export function HistoryEmployeePicker({
   value: string;
   onChange: (employeeId: string) => void;
 }) {
-  const [text, setText] = useState("");
-  const [search, setSearch] = useState("");
-  const setSearchDebounced = useDebouncedCallback(setSearch, 300);
-  // Admin/HR: server-side search. Others: the directory filtered to their reports.
-  const { data: matches } = useEmployees(privileged ? { search: search || undefined, limit: SEARCH_LIMIT } : { limit: 100 });
-  // Keep the selected person listed even when the search no longer matches them.
-  const { data: selected } = useEmployee(privileged && value ? value : undefined);
+  // Only needed for the team view; admin/HR search the server instead.
+  const { data } = useEmployees({ limit: 100 }, { enabled: !privileged });
+  const team = (data?.employees ?? []).filter((e) => e.id === meEmployeeId || e.reportingManagerId === meEmployeeId);
 
-  const options = privileged
-    ? matches?.employees ?? []
-    : (matches?.employees ?? []).filter((e) => e.id === meEmployeeId || e.reportingManagerId === meEmployeeId);
-  const hasReports = options.some((e) => e.id !== meEmployeeId);
-  if (!privileged && !hasReports) return null; // only their own history: nothing to choose
-
-  const list = selected && !options.some((e) => e.id === selected.id) ? [selected, ...options] : options;
-
-  return (
-    <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
-      {privileged && (
-        <SearchInput className="max-w-none sm:w-56" placeholder="Search people…"
-          value={text}
-          onChange={(v) => {
-            setText(v);
-            setSearchDebounced(v.trim());
-          }}
+  if (privileged) {
+    return (
+      <div className="w-full sm:w-72">
+        <EmployeeLookup
+          aria-label="Employee"
+          value={value}
+          onValueChange={onChange}
+          describe={(e) => (e.id === meEmployeeId ? "me" : undefined)}
+          placeholder="Everyone — search name or code"
         />
-      )}
-      <NativeSelect aria-label="Employee" className="w-full sm:w-56" value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value={ALL_PEOPLE}>{privileged ? "Everyone" : "Me and my team"}</option>
-        {list.map((e) => (
-          <option key={e.id} value={e.id}>
-            {e.id === meEmployeeId ? `${e.fullName} (me)` : e.fullName}
-          </option>
-        ))}
-      </NativeSelect>
+      </div>
+    );
+  }
+  if (!team.some((e) => e.id !== meEmployeeId)) return null; // only their own history: nothing to choose
+  return (
+    <div className="w-full sm:w-72">
+      <Lookup
+        aria-label="Employee"
+        options={team.map((e) => ({ value: e.id, label: e.fullName, detail: e.id === meEmployeeId ? `${e.employeeCode} · me` : e.employeeCode }))}
+        value={value}
+        onValueChange={onChange}
+        placeholder="Me and my team — search"
+      />
     </div>
   );
 }

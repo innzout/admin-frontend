@@ -14,6 +14,10 @@ import { StatusBadge, type StatusTone } from "@/components/common/status-badge";
 import { Field, NativeSelect } from "@/components/company/native-select";
 import { useDeleteMilestone, useSaveMilestone, useTimeline } from "@/hooks/use-company";
 import { useProjects } from "@/hooks/use-projects";
+import { Lookup } from "@/components/common/lookup";
+import type { Project } from "@/lib/types";
+
+const projectOptions = (list: Project[] | undefined) => (list ?? []).map((p) => ({ value: p.id, label: p.name, detail: p.code }));
 import { readSession } from "@/lib/session";
 import { isStaffRole } from "@/lib/types";
 import { ApiError } from "@/lib/api";
@@ -114,14 +118,13 @@ export default function TimelinePage() {
           <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
         </Field>
         <Field label="Project">
-          <NativeSelect value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-56">
-            <option value="">All projects</option>
-            {projects?.projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </NativeSelect>
+          <Lookup
+            className="w-56"
+            options={projectOptions(projects?.projects)}
+            value={projectId}
+            onValueChange={setProjectId}
+            placeholder="All projects — search"
+          />
         </Field>
         <label className="flex h-9 items-center gap-2 text-sm">
           <input type="checkbox" checked={hideTasks} onChange={(e) => setHideTasks(e.target.checked)} />
@@ -236,14 +239,12 @@ export default function TimelinePage() {
               </NativeSelect>
             </Field>
             <Field label="Project (optional)" className="sm:col-span-2">
-              <NativeSelect value={form.projectId ?? ""} onChange={(e) => setForm({ ...form, projectId: e.target.value })}>
-                <option value="">Company-wide</option>
-                {projects?.projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </NativeSelect>
+              <Lookup
+                options={projectOptions(projects?.projects)}
+                value={form.projectId ?? ""}
+                onValueChange={(id) => setForm({ ...form, projectId: id })}
+                placeholder="Company-wide — search project"
+              />
             </Field>
             <Field label="Description" className="sm:col-span-2">
               <Textarea rows={2} value={form.description ?? ""} onChange={(e) => setForm({ ...form, description: e.target.value })} />

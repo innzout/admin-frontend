@@ -45,8 +45,8 @@ export function internshipProgress(i: Intern): { pct: number; daysLeft: number }
  * Everything about one internship: profile, attendance and tasks, evaluations
  * and the certificate. Buttons appear only where the API says the viewer may act.
  */
-export function InternProfile({ intern, self = false }: { intern: Intern; self?: boolean }) {
-  const [editing, setEditing] = useState(false);
+export function InternProfile({ intern, self = false, startEditing = false }: { intern: Intern; self?: boolean; startEditing?: boolean }) {
+  const [editing, setEditing] = useState(startEditing && intern.can.edit);
   const [evaluating, setEvaluating] = useState(false);
   const { data: evaluations, isLoading: evalLoading, isError: evalError, refetch } = useInternEvaluations(intern.employeeId);
   const progress = internshipProgress(intern);

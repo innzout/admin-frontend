@@ -5,7 +5,7 @@ import { Check, Pencil, Trash2, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Lookup } from "@/components/common/lookup";
 import { useUpdateDepartment } from "@/hooks/use-departments";
 import { ApiError } from "@/lib/api";
 import type { Department } from "@/lib/types";
@@ -16,6 +16,7 @@ const NO_HEAD = "none";
 export interface HeadCandidate {
   id: string;
   fullName: string;
+  employeeCode: string;
   departmentId?: string;
   status: string;
 }
@@ -147,19 +148,15 @@ export function DepartmentRow({
 
       <div className="flex items-center gap-2 sm:w-72">
         {canManage ? (
-          <Select value={department.headEmployeeId ?? NO_HEAD} onValueChange={changeHead} disabled={update.isPending}>
-            <SelectTrigger className="w-full min-w-0" aria-label={`Head of ${department.name}`}>
-              <SelectValue placeholder="No head assigned" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_HEAD}>No head assigned</SelectItem>
-              {candidates.map((e) => (
-                <SelectItem key={e.id} value={e.id}>
-                  {e.fullName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Lookup
+            aria-label={`Head of ${department.name}`}
+            options={candidates.map((e) => ({ value: e.id, label: e.fullName, detail: e.employeeCode }))}
+            value={department.headEmployeeId ?? ""}
+            onValueChange={(id) => changeHead(id || NO_HEAD)}
+            disabled={update.isPending}
+            placeholder="No head — search"
+            emptyText="No one in this department yet"
+          />
         ) : (
           <p className="truncate text-sm text-muted-foreground">Head: {department.headName ?? "Not assigned"}</p>
         )}

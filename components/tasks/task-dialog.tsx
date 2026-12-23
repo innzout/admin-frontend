@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -20,7 +20,8 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCreateTask, useUpdateTask } from "@/hooks/use-tasks";
 import { useProjects } from "@/hooks/use-projects";
-import { useEmployees } from "@/hooks/use-employees";
+import { Lookup } from "@/components/common/lookup";
+import { EmployeeLookup } from "@/components/common/employee-lookup";
 import { ApiError } from "@/lib/api";
 import type { Task } from "@/lib/types";
 import { requiredSelect, requiredText, optionalDate, optionalText, LIMITS } from "@/lib/validation";
@@ -52,8 +53,7 @@ export function TaskDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { data: projectsResult } = useProjects({ limit: 100 });
-  const projects = projectsResult?.projects ?? [];
-  const { data: employeePage } = useEmployees({ limit: 100 });
+  const projects = useMemo(() => projectsResult?.projects ?? [], [projectsResult]);
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
   const isEdit = !!task;
@@ -68,7 +68,8 @@ export function TaskDialog({
 
   const selectedProjectId = useWatch({ control, name: "projectId" });
   const selectedProject = projects.find((p) => p.id === selectedProjectId);
-  const assigneeOptions = selectedProject ? selectedProject.members.map((m) => ({ id: m.employeeId, name: m.employeeName })) : [];
+  const teamIds = useMemo(() => new Set((selectedProject?.members ?? []).map((m) => m.employeeId)), [selectedProject]);
+  const projectOptions = useMemo(() => projects.map((p) => ({ value: p.id, label: p.name, detail: p.code })), [projects]);
 
   useEffect(() => {
     if (!open) return;
@@ -136,30 +137,28 @@ export function TaskDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
           <div className="flex flex-col gap-1.5">
-            <Label>Project</Label>
+            <Label required>Project</Label>
             <Controller
               control={control}
               name="projectId"
               render={({ field }) => (
-                <Select value={field.value} onValueChange={(v) => v && field.onChange(v)} disabled={isEdit}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select project" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {projects.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {p.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Lookup
+                  aria-label="Project"
+                  options={projectOptions}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  disabled={isEdit}
+                  invalid={!!errors.projectId}
+                  clearable={false}
+                  placeholder="Search project name or code…"
+                />
               )}
             />
             {errors.projectId && <p className="text-sm text-destructive">{errors.projectId.message}</p>}
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="tk-title">Title</Label>
+            <Label htmlFor="tk-title" required>Title</Label>
             <Input id="tk-title" {...register("title")} />
             {errors.title && <p className="text-sm text-destructive">{errors.title.message}</p>}
           </div>
@@ -171,31 +170,21 @@ export function TaskDialog({
                 control={control}
                 name="assigneeId"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={(v) => v && field.onChange(v)}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NO_ASSIGNEE}>Unassigned</SelectItem>
-                      {assigneeOptions.map((a) => (
-                        <SelectItem key={a.id} value={a.id}>
-                          {a.name}
-                        </SelectItem>
-                      ))}
-                      {(employeePage?.employees ?? [])
-                        .filter((e) => !assigneeOptions.some((a) => a.id === e.id) && e.status === "active")
-                        .map((e) => (
-                          <SelectItem key={e.id} value={e.id}>
-                            {e.fullName} (not on team)
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
+                  <EmployeeLookup
+                    aria-label="Assignee"
+                    value={field.value === NO_ASSIGNEE ? "" : field.value}
+                    onValueChange={(id) => field.onChange(id || NO_ASSIGNEE)}
+                    include={(e) => e.status === "active"}
+                    sortFirst={(e) => teamIds.has(e.id)}
+                    describe={(e) => (selectedProject && !teamIds.has(e.id) ? "not on team" : undefined)}
+                    placeholder="Unassigned — search name or code"
+                    enabled={open}
+                  />
                 )}
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label>Priority</Label>
+              <Label required>Priority</Label>
               <Controller
                 control={control}
                 name="priority"

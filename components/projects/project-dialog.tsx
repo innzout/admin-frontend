@@ -17,13 +17,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCreateProject, useUpdateProject } from "@/hooks/use-projects";
 import { useClients } from "@/hooks/use-clients";
 import { ApiError } from "@/lib/api";
 import { seesCompanyRecords, type Project } from "@/lib/types";
 import { readSession } from "@/lib/session";
 import { requiredText, optionalDate, optionalText, endNotBeforeStart, LIMITS } from "@/lib/validation";
+import { Lookup } from "@/components/common/lookup";
 
 const NO_CLIENT = "none";
 
@@ -121,7 +121,7 @@ export function ProjectDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pr-name">Project name</Label>
+            <Label htmlFor="pr-name" required>Project name</Label>
             <Input id="pr-name" {...register("name")} />
             {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
           </div>
@@ -133,19 +133,13 @@ export function ProjectDialog({
               control={control}
               name="clientId"
               render={({ field }) => (
-                <Select value={field.value} onValueChange={(v) => v && field.onChange(v)}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="No client" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NO_CLIENT}>No client</SelectItem>
-                    {clients.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.companyName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Lookup
+                  aria-label="Client"
+                  options={clients.map((c) => ({ value: c.id, label: c.companyName, detail: c.contactPerson }))}
+                  value={field.value === NO_CLIENT ? "" : field.value}
+                  onValueChange={(id) => field.onChange(id || NO_CLIENT)}
+                  placeholder="No client — search"
+                />
               )}
             />
           </div>
